@@ -235,20 +235,16 @@
         sel.value = list.some((p) => p.id === state.editingProfileId) ? state.editingProfileId : (state.activeProfileId || list[0]?.id || '');
       }
     }
-    els.profileCount.textContent = list.length ? String(list.length) : '';
-    els.profileCount.hidden = !list.length;
-    els.profileHint.hidden = !state.isNewProfile;
-    const showNameRow = state.isNewProfile || state.editingName;
-    els.nameRow.hidden = !showNameRow;
+    const showName = state.isNewProfile || state.editingName;
+    els.selectWrap.hidden = showName;
+    els.profileName.hidden = !showName;
+    els.nameDoneBtn.hidden = !showName;
     els.profileName.value = state.profileName || '';
-    els.profileName.placeholder = state.isNewProfile ? '输入新方案名称（如：DeepSeek）' : '输入方案名称';
+    els.profileName.placeholder = state.isNewProfile ? '新方案名称（如：DeepSeek）' : '方案名称';
     els.nameDoneBtn.textContent = state.isNewProfile ? '取消' : '完成';
-    els.renameProfileBtn.hidden = state.isNewProfile || !list.length;
-    els.renameProfileBtn.classList.toggle('active', !state.isNewProfile && state.editingName);
-    els.delProfileBtn.hidden = state.isNewProfile || !list.length;
-    els.newProfileBtn.classList.toggle('active', state.isNewProfile);
-    els.newProfileBtn.title = state.isNewProfile ? '取消新建' : '新建方案';
-    els.newProfileBtn.setAttribute('aria-label', state.isNewProfile ? '取消新建' : '新建方案');
+    els.renameProfileBtn.hidden = showName || !list.length;
+    els.newProfileBtn.hidden = showName;
+    els.delProfileBtn.hidden = showName || !list.length;
   }
 
   function renderModelOptions() {
@@ -281,22 +277,17 @@
         '</div>' +
         '<form class="vl-ais-body" id="vl-ais-form" autocomplete="off">' +
           '<div class="vl-ais-profile-section">' +
-            '<div class="vl-ais-profile-head">' +
-              '<label class="vl-ais-label" for="vl-ais-profile-select">配置方案<span class="vl-ais-profile-count" data-ais-profile-count hidden></span></label>' +
-              '<span class="vl-ais-profile-hint" data-ais-profile-hint hidden>正在新建，填写后保存</span>' +
-            '</div>' +
+            '<label class="vl-ais-profile-label" for="vl-ais-profile-select">方案</label>' +
             '<div class="vl-ais-profile-bar">' +
-              '<div class="vl-ais-select-wrap">' +
+              '<div class="vl-ais-select-wrap" data-ais-select-wrap>' +
                 '<select id="vl-ais-profile-select" class="vl-ais-profile-select" aria-label="选择已保存的配置方案"></select>' +
                 '<span class="vl-ais-select-chev">' + CHEV_ICON + '</span>' +
               '</div>' +
-              '<button type="button" class="vl-ais-icon-btn" data-ais-rename-profile title="重命名当前方案" aria-label="重命名当前方案" hidden>' + EDIT_ICON + '</button>' +
+              '<input id="vl-ais-profile-name" class="vl-ais-profile-name" type="text" maxlength="48" placeholder="方案名称" aria-label="方案名称" spellcheck="false" hidden>' +
+              '<button type="button" class="vl-ais-name-done" data-ais-name-done hidden>完成</button>' +
+              '<button type="button" class="vl-ais-icon-btn" data-ais-rename-profile title="重命名" aria-label="重命名" hidden>' + EDIT_ICON + '</button>' +
               '<button type="button" class="vl-ais-icon-btn" data-ais-new-profile title="新建方案" aria-label="新建方案">' + PLUS_ICON + '</button>' +
-              '<button type="button" class="vl-ais-icon-btn danger" data-ais-del-profile title="删除当前方案" aria-label="删除当前方案" hidden>' + TRASH_ICON + '</button>' +
-            '</div>' +
-            '<div class="vl-ais-name-row" data-ais-name-row hidden>' +
-              '<input id="vl-ais-profile-name" class="vl-ais-profile-name" type="text" maxlength="48" placeholder="输入方案名称" aria-label="方案名称" spellcheck="false">' +
-              '<button type="button" class="vl-ais-name-done" data-ais-name-done>完成</button>' +
+              '<button type="button" class="vl-ais-icon-btn danger" data-ais-del-profile title="删除方案" aria-label="删除方案" hidden>' + TRASH_ICON + '</button>' +
             '</div>' +
           '</div>' +
           '<div class="vl-ais-field">' +
@@ -367,10 +358,8 @@
 
     els = {
       form: overlay.querySelector('#vl-ais-form'),
+      selectWrap: overlay.querySelector('[data-ais-select-wrap]'),
       profileSelect: overlay.querySelector('#vl-ais-profile-select'),
-      profileCount: overlay.querySelector('[data-ais-profile-count]'),
-      profileHint: overlay.querySelector('[data-ais-profile-hint]'),
-      nameRow: overlay.querySelector('[data-ais-name-row]'),
       profileName: overlay.querySelector('#vl-ais-profile-name'),
       nameDoneBtn: overlay.querySelector('[data-ais-name-done]'),
       renameProfileBtn: overlay.querySelector('[data-ais-rename-profile]'),
