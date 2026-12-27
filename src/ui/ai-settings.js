@@ -175,23 +175,36 @@
   }
 
   function renderKeyMeta() {
+    const spec = PROTOCOLS[state.protocol] || PROTOCOLS.gemini;
     if (state.hasKey && !state.clearKey) {
+      els.apiKey.placeholder = (state.keyHint || '****') + '（已保存，输入新密钥可替换）';
+      els.apiKey.classList.add('has-saved');
       els.keyMeta.hidden = false;
       els.keyMetaText.textContent = '已保存密钥 ' + (state.keyHint || '****') + '（留空则保持不变）';
     } else if (state.clearKey) {
+      els.apiKey.placeholder = spec.keyPlaceholder;
+      els.apiKey.classList.remove('has-saved');
       els.keyMeta.hidden = false;
       els.keyMetaText.textContent = '保存后将清除已保存的密钥';
     } else {
+      els.apiKey.placeholder = spec.keyPlaceholder;
+      els.apiKey.classList.remove('has-saved');
       els.keyMeta.hidden = true;
     }
 
     if (state.hasKeenableKey && !state.clearKeenableKey) {
+      els.keenKey.placeholder = (state.keenableKeyHint || '****') + '（已保存，输入新密钥可替换）';
+      els.keenKey.classList.add('has-saved');
       els.keenKeyMeta.hidden = false;
       els.keenKeyMetaText.textContent = '已保存 Keenable 密钥 ' + (state.keenableKeyHint || '****') + '（留空则保持不变）';
     } else if (state.clearKeenableKey) {
+      els.keenKey.placeholder = '可选：keen_...';
+      els.keenKey.classList.remove('has-saved');
       els.keenKeyMeta.hidden = false;
       els.keenKeyMetaText.textContent = '保存后将清除 Keenable 密钥，改用免 Key 公共接口';
     } else {
+      els.keenKey.placeholder = '可选：keen_...';
+      els.keenKey.classList.remove('has-saved');
       els.keenKeyMeta.hidden = true;
     }
   }

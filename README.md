@@ -28,12 +28,12 @@
 
 ## 快速开始
 
-### 方式一：直接下载 Windows 单文件版（推荐）
+### 方式一：直接下载 Windows 单文件桌面版（推荐）
 
-无需安装 Node.js 或其他依赖：
+基于 **Tauri v2 + Windows WebView2**，自带独立软件窗口与图标，不打开浏览器、不带控制台黑框，体积小巧（约 5–10 MB），无需安装 Node.js 或其他依赖：
 
-1. 前往本仓库 **Releases** 页面下载 `VibeLearning-win-x64.exe`（或在 **Actions → Build Windows EXE** 的最新成功记录中下载 Artifact）。
-2. 双击 `VibeLearning-win-x64.exe` 运行，程序会在本机 `127.0.0.1:4178` 启动并自动打开浏览器。
+1. 前往本仓库 **Releases** 页面下载 `VibeLearning-win-x64.exe`（或在 **Actions → Build Windows EXE (Tauri)** 的最新成功记录中下载 Artifact）。
+2. 双击 `VibeLearning-win-x64.exe` 即可打开独立软件窗口，关闭窗口自动退出。
 3. 点击右上角「接口设置」，填入你的接口地址、模型和 API Key，点击「测试连接」确认可用后保存即可开始学习。
 
 ### 方式二：使用 Node.js 从源码运行
@@ -55,21 +55,20 @@ npm run stop
 
 ## 在 GitHub 云端编译 Windows EXE
 
-仓库已内置自动化打包工作流 `.github/workflows/build-windows-exe.yml`，使用 Node.js 22 Single Executable Application (SEA) 将服务端、前端模板、静态依赖和图标打成单个 `VibeLearning-win-x64.exe`：
+仓库已内置自动化打包工作流 `.github/workflows/build-windows-exe.yml`，使用 **Tauri v2 + Rust** 将独立桌面窗口、本地 HTTP/API 服务、前端模板、静态依赖与图标编译成单个 `VibeLearning-win-x64.exe`：
 
 - **自动构建**：推送代码到 `main` 或 `master` 分支时自动编译，并上传为 `VibeLearning-win-x64` Artifact。
-- **手动触发**：在 GitHub 仓库 **Actions → Build Windows EXE → Run workflow** 可随时手动编译。
+- **手动触发**：在 GitHub 仓库 **Actions → Build Windows EXE (Tauri) → Run workflow** 可随时手动编译。
 - **自动发布 Release**：推送形如 `v1.0.0` 的标签时，构建并通过自检后会自动创建 GitHub Release 并附上 exe 文件。
-- **内置冒烟测试**：每次云端打包都会用临时数据目录启动生成的 `VibeLearning.exe`，自动验证首页、内嵌脚本与字体、接口设置 UI、配置接口、新建主题页及删除流程全部通过后再产出制品。
+- **内置冒烟测试**：每次云端打包都会以无界面模式启动 `vibe-learning.exe`，自动验证首页、内嵌脚本与字体、接口设置 UI、多方案保存/脱敏/删除、新建主题页及删除流程全部通过后再产出制品。
 
-如需在 Windows 本机打包：
+如需在 Windows 本机编译（需已安装 Rust 工具链与 WebView2）：
 
 ```bash
-npm install --no-save esbuild@0.25.0 postject@1.0.0-alpha.6 rcedit@5.0.2
-npm run build:exe
+cargo build --release --manifest-path src-tauri/Cargo.toml
 ```
 
-产物输出在 `dist/VibeLearning.exe`。
+产物输出在 `src-tauri/target/release/vibe-learning.exe`。
 
 ## 数据与隐私
 
@@ -89,37 +88,36 @@ API Key 与 Keenable API Key 仅保存在本机文件中；页面接口只返回
 | 变量名 | 说明 | 默认值 |
 | --- | --- | --- |
 | `VIBE_LEARNING_HOME` | 数据存放目录 | `~/.vibe-learning` |
-| `VIBE_LEARNING_PORT` | 服务端口（优先于 `PORT`） | 打包版 `4178`，源码模式 `3000` |
+| `VIBE_LEARNING_PORT` | 服务端口（优先于 `PORT`） | 桌面版 `4178`（被占用自动换空闲端口），源码模式 `3000` |
 | `PORT` | 通用端口回退值 | `3000` |
-| `HOST` | 监听地址 | 打包版 `127.0.0.1`，源码模式 `0.0.0.0` |
-| `APP_URL` | 反向代理部署时的外部访问地址 | 空 |
+| `HOST` | 监听地址（仅源码模式） | `0.0.0.0` |
+| `APP_URL` | 反向代理部署时的外部访问地址（仅源码模式） | 空 |
 | `VIBE_LEARNING_EXPORT_DIR` | 离线 HTML 笔记导出目录 | 桌面 `Vibe Learning 离线笔记` |
-| `VIBE_LEARNING_NO_OPEN` | 设为 `1` 时启动后不自动打开浏览器 | 空 |
+| `VIBE_LEARNING_NO_OPEN` | 设为 `1` 时启动后不自动打开浏览器（仅源码模式） | 空 |
+| `VIBE_LEARNING_HEADLESS` | 设为 `1` 时以无窗口服务模式运行桌面版（供自动化自检） | 空 |
 | `KEENABLE_API_BASE` | 自定义 Keenable 搜索服务地址 | `https://api.keenable.ai` |
 
 ## 项目结构
 
 ```text
-serve.mjs              启动入口（调用 src/main.mjs）
-render.mjs             渲染兼容入口（导出 src/render.mjs）
+src-tauri/             Tauri v2 独立桌面版（Rust + Axum + WebView2，约 5–10 MB）
+  Cargo.toml           Rust 依赖与小体积 Release 编译配置
+  tauri.conf.json      桌面窗口、图标与内嵌配置
+  src/main.rs          原生独立窗口入口与无窗口自检模式
+  src/server.rs        本地 HTTP 服务与 API 路由
+  src/ai.rs            四协议流式请求、模型列表、Keenable/Google 联网搜索
+  src/storage.rs       主题数据与多套 AI 方案存储、自动迁移
+  src/render.rs        首页与学习页模板渲染
+  src/offline.rs       离线 HTML 笔记导出
+  src/assets.rs        静态依赖与模板编译期内嵌
+serve.mjs              Node.js 源码模式启动入口（调用 src/main.mjs）
+src/                   Node.js 源码模式后端与共用前端 UI（src/ui/ai-settings.*）
 home.html              首页模板（新建主题、历史记录、思维模型）
 template.html          学习页模板（图解、分步翻看、备注与复述）
 answer-spec.md         回答与 SVG 图解格式规范
 topic-spec.md          新主题开题规范
-src/
-  config.mjs           路径、端口与运行环境配置
-  assets.mjs           开发盘读与 EXE 内嵌资源统一读取
-  storage.mjs          主题记录与多套 AI 方案读写、自动迁移
-  ai-client.mjs        四协议流式请求、模型列表、Keenable/Google 联网搜索
-  agent.mjs            回答与开题调度
-  offline.mjs          进程内离线 HTML 笔记导出
-  render.mjs           页面与首页数据渲染
-  server.mjs           HTTP 服务与本地 API 路由
-  main.mjs             启停控制与桌面启动入口
-  ui/ai-settings.*     接口设置弹窗样式与交互
-scripts/build-exe.mjs  Windows 单文件 EXE 打包脚本（Node 22 SEA）
 vendor/                本地打包的前端依赖（marked、DOMPurify、KaTeX）
-.github/workflows/     GitHub Actions 云端自动编译 Windows EXE
+.github/workflows/     GitHub Actions 云端自动编译 Tauri Windows EXE
 ```
 
 ## 开源协议

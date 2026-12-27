@@ -143,6 +143,7 @@
   color: var(--ink-2);
 }
 .vl-ais-label small {
+  display: inline;
   font-weight: 400;
   color: var(--ink-3);
   margin-left: 4px;
@@ -332,6 +333,10 @@
 .vl-ais-input.has-eye {
   padding-right: 40px;
 }
+.vl-ais-input.has-saved::placeholder {
+  color: var(--ink-2);
+  opacity: .85;
+}
 .vl-ais-input:focus {
   outline: none;
   border-color: var(--accent);
@@ -452,6 +457,7 @@
   color: var(--ink-2);
 }
 .vl-ais-keen-head small {
+  display: inline;
   color: var(--ink-3);
   font-size: 12px;
   margin-left: 4px;

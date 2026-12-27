@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Build Windows EXE (Tauri)
 
 on:
   push:
@@ -19,36 +19,48 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js 22 (syntax check)
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      - name: Check syntax
+      - name: Check JS/UI syntax
         run: npm run build
 
-      - name: Install build tools (no runtime deps modified)
-        run: npm install --no-save esbuild@0.25.0 postject@1.0.0-alpha.6 rcedit@5.0.2
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Build single-file Windows EXE
-        run: node scripts/build-exe.mjs
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
 
-      - name: Smoke test VibeLearning.exe
+      - name: Build Tauri v2 standalone Windows EXE
+        run: cargo build --release --manifest-path src-tauri/Cargo.toml
+
+      - name: Print EXE size
+        shell: pwsh
+        run: |
+          $exe = Get-Item ".\src-tauri\target\release\vibe-learning.exe"
+          $mb = [math]::Round($exe.Length / 1MB, 2)
+          Write-Host "Built Tauri EXE size: $mb MB ($($exe.Length) bytes)"
+
+      - name: Smoke test vibe-learning.exe (headless mode)
         shell: pwsh
         run: |
           $tmpHome = Join-Path ([System.IO.Path]::GetTempPath()) ("vl-smoke-" + [System.Guid]::NewGuid().ToString("N"))
           New-Item -ItemType Directory -Path $tmpHome | Out-Null
           $env:VIBE_LEARNING_HOME = $tmpHome
-          $env:VIBE_LEARNING_NO_OPEN = "1"
+          $env:VIBE_LEARNING_HEADLESS = "1"
           $env:VIBE_LEARNING_PORT = "4288"
-          $proc = Start-Process -FilePath ".\dist\VibeLearning.exe" -ArgumentList "run" -PassThru -WindowStyle Hidden
+          $proc = Start-Process -FilePath ".\src-tauri\target\release\vibe-learning.exe" -ArgumentList "--headless" -PassThru -WindowStyle Hidden
           try {
             $ready = $false
             for ($i = 0; $i -lt 30; $i++) {
               Start-Sleep -Milliseconds 300
               try {
                 $r = Invoke-RestMethod -Uri "http://127.0.0.1:4288/__vl" -TimeoutSec 2
-                if ($r.app -eq "vibe-learning") { $ready = $true; break }
+                if ($r.app -eq "vibe-learning" -and $r.runtime -eq "tauri") { $ready = $true; break }
               } catch {}
             }
             if (-not $ready) { throw "VibeLearning.exe did not start in time." }
@@ -70,18 +82,27 @@ jobs:
             if ($uiCss.StatusCode -ne 200 -or $uiJs.StatusCode -ne 200) {
               throw "Embedded AI settings UI check failed."
             }
+
             $aiCfg = Invoke-RestMethod -Uri "http://127.0.0.1:4288/api/ai-config" -TimeoutSec 5
-            if (-not $aiCfg.protocol) {
-              throw "API /api/ai-config check failed."
+            if (-not $aiCfg.protocol -or $aiCfg.searchMode -ne "google") {
+              throw "API /api/ai-config default check failed."
             }
-            $homeApi = Invoke-RestMethod -Uri "http://127.0.0.1:4288/api/home" -TimeoutSec 5
-            if ($null -eq $homeApi.topics) {
-              throw "API /api/home check failed."
+
+            $saveBody = '{"saveAsNew":true,"name":"Smoke Profile","protocol":"openai-chat","baseUrl":"https://api.openai.com/v1","model":"gpt-4.1-mini","apiKey":"sk-smoke-12345678","webSearch":true,"keenableApiKey":"keen_smoke_abcdef"}'
+            $saved = Invoke-RestMethod -Uri "http://127.0.0.1:4288/api/ai-config" -Method Post -Headers @{ Origin = "http://127.0.0.1:4288" } -ContentType "application/json" -Body $saveBody -TimeoutSec 5
+            if (-not $saved.ok -or $saved.config.searchMode -ne "keenable" -or -not $saved.config.hasKeenableKey) {
+              throw "POST /api/ai-config profile save check failed."
             }
-            $modelsApi = Invoke-RestMethod -Uri "http://127.0.0.1:4288/api/models" -TimeoutSec 5
-            if ($null -eq $modelsApi.models) {
-              throw "API /api/models check failed."
+            if (($saved | ConvertTo-Json -Depth 5) -match "sk-smoke-12345678|keen_smoke_abcdef") {
+              throw "Secret key leaked in API response!"
             }
+
+            $pid1 = $saved.activeProfileId
+            $deletedProf = Invoke-RestMethod -Uri ("http://127.0.0.1:4288/api/ai-profiles?id=" + $pid1) -Method Delete -Headers @{ Origin = "http://127.0.0.1:4288" } -TimeoutSec 5
+            if (-not $deletedProf.ok -or $deletedProf.profiles.Count -ne 0) {
+              throw "DELETE /api/ai-profiles check failed."
+            }
+
             $created = Invoke-RestMethod -Uri "http://127.0.0.1:4288/api/new" -Method Post -Headers @{ Origin = "http://127.0.0.1:4288" } -ContentType "application/json" -Body '{"q":"windows smoke test"}' -TimeoutSec 5
             if (-not $created.slug) {
               throw "POST /api/new check failed."
@@ -94,7 +115,7 @@ jobs:
             if (-not $deleted.ok) {
               throw "DELETE /api/project check failed."
             }
-            Write-Host "Smoke test passed!"
+            Write-Host "Tauri smoke test passed!"
           } finally {
             if ($proc -and -not $proc.HasExited) {
               Stop-Process -Id $proc.Id -Force
@@ -104,9 +125,11 @@ jobs:
             }
           }
 
-      - name: Rename release artifact
+      - name: Copy release artifact
         shell: pwsh
-        run: Copy-Item ".\dist\VibeLearning.exe" ".\dist\VibeLearning-win-x64.exe"
+        run: |
+          New-Item -ItemType Directory -Path ".\dist" -Force | Out-Null
+          Copy-Item ".\src-tauri\target\release\vibe-learning.exe" ".\dist\VibeLearning-win-x64.exe"
 
       - name: Upload Windows EXE artifact
         uses: actions/upload-artifact@v4
