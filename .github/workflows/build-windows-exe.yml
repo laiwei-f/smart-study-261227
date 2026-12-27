@@ -1,0 +1,122 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check syntax
+        run: npm run build
+
+      - name: Install build tools (no runtime deps modified)
+        run: npm install --no-save esbuild@0.25.0 postject@1.0.0-alpha.6 rcedit@5.0.2
+
+      - name: Build single-file Windows EXE
+        run: node scripts/build-exe.mjs
+
+      - name: Smoke test VibeLearning.exe
+        shell: pwsh
+        run: |
+          $tmpHome = Join-Path ([System.IO.Path]::GetTempPath()) ("vl-smoke-" + [System.Guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path $tmpHome | Out-Null
+          $env:VIBE_LEARNING_HOME = $tmpHome
+          $env:VIBE_LEARNING_NO_OPEN = "1"
+          $env:VIBE_LEARNING_PORT = "4288"
+          $proc = Start-Process -FilePath ".\dist\VibeLearning.exe" -ArgumentList "run" -PassThru -WindowStyle Hidden
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Milliseconds 300
+              try {
+                $r = Invoke-RestMethod -Uri "http://127.0.0.1:4288/__vl" -TimeoutSec 2
+                if ($r.app -eq "vibe-learning") { $ready = $true; break }
+              } catch {}
+            }
+            if (-not $ready) { throw "VibeLearning.exe did not start in time." }
+
+            $homeHtml = Invoke-WebRequest -Uri "http://127.0.0.1:4288/" -UseBasicParsing -TimeoutSec 5
+            if ($homeHtml.StatusCode -ne 200 -or $homeHtml.Content -notmatch "Vibe Learning") {
+              throw "Home page check failed."
+            }
+            $vendor = Invoke-WebRequest -Uri "http://127.0.0.1:4288/_vendor/purify.min.js" -UseBasicParsing -TimeoutSec 5
+            if ($vendor.StatusCode -ne 200) {
+              throw "Embedded vendor JS check failed."
+            }
+            $font = Invoke-WebRequest -Uri "http://127.0.0.1:4288/_vendor/katex/fonts/KaTeX_Main-Regular.woff2" -UseBasicParsing -TimeoutSec 5
+            if ($font.StatusCode -ne 200 -or $font.RawContentLength -lt 1000) {
+              throw "Embedded KaTeX font check failed."
+            }
+            $uiCss = Invoke-WebRequest -Uri "http://127.0.0.1:4288/_ui/ai-settings.css" -UseBasicParsing -TimeoutSec 5
+            $uiJs = Invoke-WebRequest -Uri "http://127.0.0.1:4288/_ui/ai-settings.js" -UseBasicParsing -TimeoutSec 5
+            if ($uiCss.StatusCode -ne 200 -or $uiJs.StatusCode -ne 200) {
+              throw "Embedded AI settings UI check failed."
+            }
+            $aiCfg = Invoke-RestMethod -Uri "http://127.0.0.1:4288/api/ai-config" -TimeoutSec 5
+            if (-not $aiCfg.protocol) {
+              throw "API /api/ai-config check failed."
+            }
+            $homeApi = Invoke-RestMethod -Uri "http://127.0.0.1:4288/api/home" -TimeoutSec 5
+            if ($null -eq $homeApi.topics) {
+              throw "API /api/home check failed."
+            }
+            $modelsApi = Invoke-RestMethod -Uri "http://127.0.0.1:4288/api/models" -TimeoutSec 5
+            if ($null -eq $modelsApi.models) {
+              throw "API /api/models check failed."
+            }
+            $created = Invoke-RestMethod -Uri "http://127.0.0.1:4288/api/new" -Method Post -Headers @{ Origin = "http://127.0.0.1:4288" } -ContentType "application/json" -Body '{"q":"windows smoke test"}' -TimeoutSec 5
+            if (-not $created.slug) {
+              throw "POST /api/new check failed."
+            }
+            $topicPage = Invoke-WebRequest -Uri ("http://127.0.0.1:4288/" + $created.slug + "/") -UseBasicParsing -TimeoutSec 5
+            if ($topicPage.StatusCode -ne 200 -or $topicPage.Content -notmatch "windows smoke test") {
+              throw "Topic page render check failed."
+            }
+            $deleted = Invoke-RestMethod -Uri ("http://127.0.0.1:4288/api/project?slug=" + $created.slug) -Method Delete -Headers @{ Origin = "http://127.0.0.1:4288" } -TimeoutSec 5
+            if (-not $deleted.ok) {
+              throw "DELETE /api/project check failed."
+            }
+            Write-Host "Smoke test passed!"
+          } finally {
+            if ($proc -and -not $proc.HasExited) {
+              Stop-Process -Id $proc.Id -Force
+            }
+            if (Test-Path $tmpHome) {
+              Remove-Item -Recurse -Force $tmpHome -ErrorAction SilentlyContinue
+            }
+          }
+
+      - name: Rename release artifact
+        shell: pwsh
+        run: Copy-Item ".\dist\VibeLearning.exe" ".\dist\VibeLearning-win-x64.exe"
+
+      - name: Upload Windows EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VibeLearning-win-x64
+          path: dist/VibeLearning-win-x64.exe
+          if-no-files-found: error
+
+      - name: Publish GitHub Release on version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/VibeLearning-win-x64.exe

@@ -1,0 +1,573 @@
+/* AI 接口设置按钮（首页右上角 + 学习页顶栏右侧）与弹窗样式，风格与 Vibe Learning 保持一致并适配深浅色模式 */
+.vl-ai-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 500 13.5px/1.3 var(--f-body);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.vl-ai-top-btn:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--sheet));
+}
+.vl-ai-top-btn svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--ink-2);
+}
+.vl-ai-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #D97706;
+  flex: none;
+}
+.vl-ai-dot.ok {
+  background: var(--ok);
+}
+
+.vl-home-corner {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 40;
+}
+@media (max-width: 600px) {
+  .vl-home-corner {
+    top: 12px;
+    right: 12px;
+  }
+}
+
+/* 弹窗遮罩与主体 */
+.vl-ais-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 20, 26, .42);
+  backdrop-filter: blur(2px);
+}
+.vl-ais-dialog {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: 0 20px 60px rgba(15, 20, 26, .22);
+  overflow: hidden;
+  font: 14.5px/1.5 var(--f-body);
+}
+.vl-ais-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--rule);
+}
+.vl-ais-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.vl-ais-badge {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.vl-ais-badge svg {
+  width: 18px;
+  height: 18px;
+}
+.vl-ais-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.vl-ais-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.vl-ais-close:hover {
+  background: var(--code-bg);
+  color: var(--ink);
+}
+
+.vl-ais-body {
+  padding: 18px 20px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.vl-ais-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.vl-ais-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.vl-ais-label {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--ink-2);
+}
+.vl-ais-label small {
+  font-weight: 400;
+  color: var(--ink-3);
+  margin-left: 4px;
+  font-size: 12.5px;
+}
+
+/* 配置方案单行简洁栏 */
+.vl-ais-profile-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.vl-ais-profile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vl-ais-profile-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  margin-left: 5px;
+}
+.vl-ais-profile-hint {
+  font-size: 12px;
+  color: var(--accent);
+}
+.vl-ais-profile-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vl-ais-select-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.vl-ais-profile-select {
+  width: 100%;
+  height: 38px;
+  min-width: 0;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 500 13.5px/1.3 var(--f-body);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+.vl-ais-profile-select:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--rule));
+}
+.vl-ais-profile-select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.vl-ais-profile-select:disabled {
+  opacity: .6;
+  cursor: default;
+}
+.vl-ais-select-chev {
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+  color: var(--ink-3);
+  display: grid;
+  place-items: center;
+}
+.vl-ais-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 9px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--sheet);
+  color: var(--ink-2);
+  font: 500 12.5px/1 var(--f-body);
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.vl-ais-icon-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--sheet));
+  color: var(--accent);
+}
+.vl-ais-icon-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.vl-ais-icon-btn.danger:hover:not(:disabled),
+.vl-ais-icon-btn.danger.confirm {
+  border-color: var(--r-contrast);
+  background: color-mix(in srgb, var(--r-contrast) 10%, var(--sheet));
+  color: var(--r-contrast);
+}
+.vl-ais-icon-btn:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.vl-ais-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vl-ais-profile-name {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 13.5px/1.3 var(--f-body);
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.vl-ais-profile-name:focus {
+  outline: none;
+  background: var(--sheet);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.vl-ais-name-done {
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--sheet);
+  color: var(--ink-2);
+  font: 500 12.5px/1 var(--f-body);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vl-ais-name-done:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+  color: var(--ink);
+}
+
+/* 接口协议 2x2 网格 */
+.vl-ais-protocols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 460px) {
+  .vl-ais-protocols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.vl-ais-proto {
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 11px;
+  background: var(--sheet);
+  color: var(--ink-2);
+  font: 500 14px/1.3 var(--f-body);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.vl-ais-proto:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+  color: var(--ink);
+}
+.vl-ais-proto.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* 输入框 */
+.vl-ais-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.vl-ais-input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 13px;
+  border: 1px solid var(--rule);
+  border-radius: 11px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 14px/1.4 var(--f-mono);
+  transition: border-color .15s, box-shadow .15s;
+}
+.vl-ais-input.has-eye {
+  padding-right: 40px;
+}
+.vl-ais-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.vl-ais-eye {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.vl-ais-eye:hover {
+  color: var(--ink);
+  background: var(--code-bg);
+}
+.vl-ais-key-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.vl-ais-key-clear {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--r-contrast);
+  font: inherit;
+  cursor: pointer;
+}
+.vl-ais-key-clear:hover {
+  text-decoration: underline;
+}
+
+/* 获取模型按钮与候选列表 */
+.vl-ais-fetch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--sheet);
+  color: var(--ink-2);
+  font: 500 12.5px/1.3 var(--f-body);
+  cursor: pointer;
+}
+.vl-ais-fetch-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+  color: var(--ink);
+}
+.vl-ais-fetch-btn:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.vl-ais-model-select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 13.5px/1.4 var(--f-mono);
+}
+
+/* 联网搜索开关与 Keenable 展开区 */
+.vl-ais-search-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--sheet);
+}
+.vl-ais-search-box.plain {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.vl-ais-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  font-size: 13.5px;
+  cursor: pointer;
+  user-select: none;
+}
+.vl-ais-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.vl-ais-keen-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.vl-ais-keen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.vl-ais-keen-head small {
+  color: var(--ink-3);
+  font-size: 12px;
+  margin-left: 4px;
+}
+.vl-ais-search-status {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.vl-ais-search-status.ok {
+  color: var(--ok);
+}
+.vl-ais-search-status.err {
+  color: var(--r-contrast);
+}
+
+/* 隐私提示框 */
+.vl-ais-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--ok) 35%, var(--rule));
+  border-radius: 11px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.vl-ais-note svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin-top: 2px;
+}
+
+/* 状态提示 */
+.vl-ais-status {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--code-bg);
+  color: var(--ink-2);
+  word-break: break-word;
+}
+.vl-ais-status.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.vl-ais-status.err {
+  background: color-mix(in srgb, var(--r-contrast) 10%, var(--sheet));
+  color: var(--r-contrast);
+}
+
+/* 底栏按钮 */
+.vl-ais-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--rule);
+  background: var(--sheet);
+}
+.vl-ais-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vl-ais-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 500 13.5px/1.3 var(--f-body);
+  cursor: pointer;
+  transition: border-color .15s, background .15s, opacity .15s;
+}
+.vl-ais-btn:hover:not(:disabled) {
+  border-color: var(--ink-3);
+}
+.vl-ais-btn:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.vl-ais-btn.primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--sheet);
+  font-weight: 600;
+}
+.vl-ais-btn.primary:hover:not(:disabled) {
+  opacity: .9;
+}

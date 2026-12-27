@@ -1,0 +1,20 @@
+{
+  "name": "vibe-learning",
+  "version": "1.0.0",
+  "description": "Vibe Learning：问一句，AI 边讲边画一张图讲给你听。在你自己的 Mac 上运行，用你自己的 Claude Code。",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/Tasihi89/vibe-learning.git" },
+  "bin": { "vibe-learning": "serve.mjs" },
+  "scripts": {
+    "dev": "node serve.mjs run",
+    "build": "node --check serve.mjs && node --check render.mjs && node --check opencode.mjs && node --check src/config.mjs && node --check src/assets.mjs && node --check src/storage.mjs && node --check src/render.mjs && node --check src/ai-client.mjs && node --check src/agent.mjs && node --check src/offline.mjs && node --check src/server.mjs && node --check src/main.mjs && node --check src/ui/ai-settings.js && node --check scripts/build-exe.mjs",
+    "build:exe": "node scripts/build-exe.mjs",
+    "start": "node serve.mjs run",
+    "stop": "node serve.mjs stop",
+    "setup": "node setup.mjs",
+    "check": "node check.mjs"
+  },
+  "engines": { "node": ">=22" }
+}
