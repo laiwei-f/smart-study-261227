@@ -7,6 +7,7 @@ use futures_util::StreamExt;
 use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, CONTENT_TYPE};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
+use std::error::Error;
 use std::path::Path;
 use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, watch};
@@ -461,9 +462,31 @@ fn build_headers(protocol: &str, api_key: &str, is_json: bool) -> HeaderMap {
 
 pub fn http_client(timeout_secs: u64) -> reqwest::Client {
     reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(timeout_secs))
         .build()
         .unwrap_or_else(|_| reqwest::Client::new())
+}
+
+fn format_reqwest_error(e: &reqwest::Error, secrets: &[&str]) -> String {
+    let mut parts = vec![e.to_string()];
+    let mut cur: Option<&(dyn Error + 'static)> = e.source();
+    while let Some(src) = cur {
+        if parts.len() >= 4 {
+            break;
+        }
+        let s = src.to_string();
+        if !s.is_empty() && !parts.iter().any(|p| p == &s) {
+            parts.push(s);
+        }
+        cur = src.source();
+    }
+    let joined = redact_secrets(&parts.join(" → "), secrets);
+    if e.is_connect() || e.is_timeout() {
+        format!("{}（请检查网络、系统代理或接口地址是否可达）", joined)
+    } else {
+        joined
+    }
 }
 
 fn resolve_keenable_key(root: &Path, input: &Value) -> String {
@@ -533,7 +556,7 @@ pub async fn keenable_search(
         .json(&json!({ "query": clean_query, "max_results": max_results }))
         .send()
         .await
-        .map_err(|e| redact_secrets(&e.to_string(), &[api_key]))?;
+        .map_err(|e| format_reqwest_error(&e, &[api_key]))?;
 
     let status = res.status().as_u16();
     let text = res.text().await.unwrap_or_default();
@@ -744,7 +767,10 @@ pub fn error_code(msg: &str) -> &'static str {
         || s.contains("network")
         || s.contains("timed out")
         || s.contains("timeout")
+        || s.contains("dns error")
+        || s.contains("connection refused")
         || s.contains("error sending request")
+        || s.contains("系统代理")
     {
         return "network";
     }
@@ -819,7 +845,7 @@ pub async fn list_remote_models(
         .send()
         .await
         .map_err(|e| {
-            let msg = redact_secrets(&e.to_string(), &[&cfg.api_key, &cfg.keenable_api_key]);
+            let msg = format_reqwest_error(&e, &[&cfg.api_key, &cfg.keenable_api_key]);
             (error_code(&msg), msg)
         })?;
     let status = res.status().as_u16();
@@ -910,7 +936,7 @@ pub async fn test_ai_connection(
         .send()
         .await
         .map_err(|e| {
-            let msg = redact_secrets(&e.to_string(), &[&cfg.api_key, &cfg.keenable_api_key]);
+            let msg = format_reqwest_error(&e, &[&cfg.api_key, &cfg.keenable_api_key]);
             (error_code(&msg), msg)
         })?;
     let status = res.status().as_u16();
@@ -1102,7 +1128,7 @@ pub async fn run_agent_stream(
         Ok(r) => r,
         Err(e) => {
             let msg = truncate_chars(
-                &redact_secrets(&e.to_string(), &[&cfg.api_key, &cfg.keenable_api_key]),
+                &format_reqwest_error(&e, &[&cfg.api_key, &cfg.keenable_api_key]),
                 400,
             );
             let _ = tx
@@ -1194,7 +1220,7 @@ pub async fn run_agent_stream(
             Some(Ok(b)) => b,
             Some(Err(e)) => {
                 let msg = truncate_chars(
-                    &redact_secrets(&e.to_string(), &[&cfg.api_key, &cfg.keenable_api_key]),
+                    &format_reqwest_error(&e, &[&cfg.api_key, &cfg.keenable_api_key]),
                     400,
                 );
                 let _ = tx
